@@ -79,6 +79,10 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
 .filtros select{font:500 16px var(--fb);padding:10px;border:1px solid #c9c4be;border-radius:10px;background:var(--card);color:var(--fg);min-height:46px;width:100%}
 .motC{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:inherit;width:100%;cursor:pointer}
 .motC strong{font-family:var(--fd);font-size:19px}
+.confirma{background:var(--card);border:2px solid var(--acc);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.confirma.ok{border-color:#1f9d55;background:#eef8f1}
+.confirma .linha span{font-size:15px}
+.btn2{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-weight:600;font-size:16px;text-decoration:none;width:100%}
 .nota{margin:0;font-size:13px;color:var(--mut);text-align:center}
 .carregando{color:var(--mut);text-align:center;margin:0}
 </style>
@@ -131,6 +135,7 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
       <button type="button" role="tab" data-aba="consolidado" aria-selected="false">Consolidado</button>
     </nav>
     <div id="conteudo">
+      <div id="confirma" class="confirma" hidden></div>
       <div class="tot"><span class="l" id="totL"></span><span id="total"></span><span class="sm" id="totS"></span></div>
       <div id="lista"></div>
       <a class="btn" id="whats" href="#" target="_blank" rel="noopener">Falar com a logística</a>
@@ -174,10 +179,12 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
   const cr = () => g.crypto.subtle;
   async function derivar(cpf, nasc, saltB64, iter) {
     const base = await cr().importKey('raw', new TextEncoder().encode(cpf + '|' + nasc), 'PBKDF2', false, ['deriveBits']);
-    const bits = new Uint8Array(await cr().deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unb64(saltB64), iterations: iter }, base, 512));
+    // 768 bits: [0,32) chave AES, [32,64) id do arquivo, [64,96) chave da assinatura da confirmação
+    const bits = new Uint8Array(await cr().deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unb64(saltB64), iterations: iter }, base, 768));
     const key = await cr().importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
-    const id = Array.from(bits.slice(32), b => b.toString(16).padStart(2, '0')).join('');
-    return { key, id };
+    const id = Array.from(bits.slice(32, 64), b => b.toString(16).padStart(2, '0')).join('');
+    const assin = await cr().importKey('raw', bits.slice(64, 96), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+    return { key, id, assin };
   }
   async function cifrar(obj, key) {
     const iv = g.crypto.getRandomValues(new Uint8Array(12));
@@ -188,8 +195,10 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     const pt = await cr().decrypt({ name: 'AES-GCM', iv: unb64(env.iv) }, key, unb64(env.ct));
     return JSON.parse(new TextDecoder().decode(pt));
   }
+  const assinar = async (k, texto) => b64(new Uint8Array(await cr().sign('HMAC', k, new TextEncoder().encode(texto))));
+  const verificar = async (k, texto, sig) => { try { return await cr().verify('HMAC', k, unb64(sig), new TextEncoder().encode(texto)); } catch (e) { return false; } };
   const novoSalt = () => b64(g.crypto.getRandomValues(new Uint8Array(16)));
-  g.CRIPTO = { normCpf, normNasc, derivar, cifrar, decifrar, novoSalt, ITER: 210000 };
+  g.CRIPTO = { normCpf, normNasc, derivar, cifrar, decifrar, assinar, verificar, novoSalt, ITER: 210000 };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>
@@ -202,7 +211,7 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
   const CHAVE = 'resumo.login';
   const guardar = v => { try { v ? localStorage.setItem(CHAVE, JSON.stringify(v)) : localStorage.removeItem(CHAVE); } catch (e) {} };
   const lido = () => { try { return JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) { return null; } };
-  let R = null, mes = null, aba = 'viagens', ADM = null, modoAdm = false;
+  let R = null, mes = null, aba = 'viagens', ADM = null, modoAdm = false, SESS = null;
 
   // máscaras
   const mascara = (el, f) => el.addEventListener('input', () => { el.value = f(el.value.replace(/\D/g, '')); });
@@ -213,7 +222,8 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     const cfgR = await fetch(`dados/config.json?v=${Date.now()}`, { cache: 'no-store' });
     if (!cfgR.ok) throw new Error('indisponivel');
     const cfg = await cfgR.json();
-    const { key, id } = await CRIPTO.derivar(cpf, nasc, cfg.salt, cfg.iter);
+    const { key, id, assin } = await CRIPTO.derivar(cpf, nasc, cfg.salt, cfg.iter);
+    SESS = { id, assin, salt: cfg.salt, iter: cfg.iter, conf: cfg.conf || null };
     const r = await fetch(`dados/${id}.json?v=${cfg.atualizado}`, { cache: 'no-store' });
     if (r.status === 404) throw new Error('nao_confere');
     if (!r.ok) throw new Error('indisponivel');
@@ -258,6 +268,11 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     $('aUni').innerHTML = '<option value="">Todas</option>' + unis.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
     renderAdm();
   }
+  function statusConf(r, ym) {
+    const m = ym && r.meses.find(x => x.ym === ym); if (!m || !m.fechado) return '';
+    const t = m.tot || {}, c = m.confirmado, ok = c && c.alim === (+t.valor || 0).toFixed(2) && c.dias === (+t.valorDias || 0).toFixed(2);
+    return `<span class="mut" style="font-weight:600;color:${ok ? '#14713c' : 'var(--mut)'}">${ok ? '✓ Confirmou os valores' : 'Aguardando confirmação'}</span>`;
+  }
   function renderAdm() {
     const ym = $('aMes').value, uni = $('aUni').value, motSel = $('aMot').value;
     const daUni = ADM.motoristas.filter(r => !uni || r.unidade === uni);
@@ -272,7 +287,7 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     $('aLista').innerHTML = lista.length ? lista.map(x => `<button type="button" class="motC" data-i="${ADM.motoristas.indexOf(x.r)}">
         <div class="linha"><strong>${esc(x.r.nome)}</strong><span class="mono" style="white-space:nowrap">${brl(x.t.valor + x.t.valorDias)}</span></div>
         <div class="linha"><span class="mut">${esc(x.r.unidade || '')} · Alimentação (${x.t.viagens} viage${x.t.viagens === 1 ? 'm' : 'ns'})</span><span class="mono" style="white-space:nowrap">${brl(x.t.valor)}</span></div>
-        <div class="linha"><span class="mut">Domingos e feriados (${x.t.dias} dia${x.t.dias === 1 ? '' : 's'})</span><span class="mono" style="white-space:nowrap">${brl(x.t.valorDias)}</span></div></button>`).join('')
+        <div class="linha"><span class="mut">Domingos e feriados (${x.t.dias} dia${x.t.dias === 1 ? '' : 's'})</span><span class="mono" style="white-space:nowrap">${brl(x.t.valorDias)}</span></div>${statusConf(x.r, ym)}</button>`).join('')
       : '<div class="vazio">Nenhum motorista com esses filtros.</div>';
   }
   for (const id of ['aMes', 'aUni', 'aMot']) $(id).addEventListener('change', renderAdm);
@@ -285,6 +300,42 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
   $('lista').addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) { mes = b.dataset.ir; aba = 'viagens'; render(); window.scrollTo(0, 0); } });
   $('meses').addEventListener('click', e => { const b = e.target.closest('[data-mes]'); if (b) { mes = b.dataset.mes; render(); } });
 
+  // Confirmação do mês fechado: grava no Upstash, assinada com a chave do motorista
+  const chaveConf = ym => `resumo.conf.${R.nome}.${ym}`;
+  const lidoConf = ym => { try { return JSON.parse(localStorage.getItem(chaveConf(ym)) || 'null'); } catch (e) { return null; } };
+  const valoresConf = m => ({ alim: (+(m.tot || {}).valor || 0).toFixed(2), dias: (+(m.tot || {}).valorDias || 0).toFixed(2) });
+  function renderConfirma(m) {
+    const el = $('confirma');
+    if (ADM || aba === 'consolidado' || !m.fechado || !SESS || !SESS.conf) { el.hidden = true; return; }
+    const v = valoresConf(m), loc = lidoConf(m.ym);
+    const feito = (m.confirmado && m.confirmado.alim === v.alim && m.confirmado.dias === v.dias && m.confirmado) || (loc && loc.alim === v.alim && loc.dias === v.dias && loc);
+    el.hidden = false; el.className = 'confirma' + (feito ? ' ok' : '');
+    const total = brl(+v.alim + +v.dias), mesTxt = nomeMes(m.ym);
+    if (feito) {
+      const q = new Date(feito.em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', ' às');
+      el.innerHTML = `<strong>✓ Você confirmou os valores de ${esc(mesTxt)} em ${q}.</strong><span class="mut">Alimentação ${brl(v.alim)} · Domingos e feriados ${brl(v.dias)} · Total ${total}</span>`;
+      return;
+    }
+    el.innerHTML = `<strong>Confira e confirme seus valores de ${esc(mesTxt)}</strong>
+      <div class="linha"><span>Alimentação</span><span class="mono">${brl(v.alim)}</span></div>
+      <div class="linha"><span>Domingos e feriados</span><span class="mono">${brl(v.dias)}</span></div>
+      <div class="linha"><span><b>Total</b></span><span class="mono">${total}</span></div>
+      <button class="btn" type="button" id="btnConfirmo">Confirmo os valores</button>
+      <a class="btn2" id="btnDiscordo" href="#">Não concordo · falar com a logística</a>
+      <span class="mut" id="confErro" role="alert"></span>`;
+    $('btnDiscordo').href = $('whats').href;
+    $('btnConfirmo').onclick = async () => {
+      const b = $('btnConfirmo'); b.disabled = true; b.textContent = 'Enviando…';
+      try {
+        const em = Date.now(), sig = await CRIPTO.assinar(SESS.assin, `${m.ym}|${v.alim}|${v.dias}|${em}`);
+        const rec = { ym: m.ym, alim: v.alim, dias: v.dias, em, salt: SESS.salt, iter: SESS.iter, sig };
+        const r = await fetch(SESS.conf.url, { method: 'POST', headers: { Authorization: `Bearer ${SESS.conf.token}` }, body: JSON.stringify(['HSET', `conf:${m.ym}`, SESS.id, JSON.stringify(rec)]) });
+        if (!r.ok) throw new Error('falhou');
+        try { localStorage.setItem(chaveConf(m.ym), JSON.stringify({ alim: v.alim, dias: v.dias, em })); } catch (e) {}
+        renderConfirma(m);
+      } catch (e) { b.disabled = false; b.textContent = 'Confirmo os valores'; $('confErro').textContent = 'Não foi possível enviar agora. Confira a internet e tente de novo.'; }
+    };
+  }
   function render() {
     const m = R.meses.find(x => x.ym === mes) || { ym: mes, viagens: [], andamento: [], dias: [], tot: {} }, t = m.tot || {};
     const quando = new Date(R.atualizado).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ' às');
@@ -340,6 +391,7 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     $('whats').hidden = fone.length < 12 || !!ADM;
     $('whats').textContent = aba === 'domingos' ? 'Faltou algum dia? Falar com a logística' : 'Falar com a logística';
     $('whats').href = `https://wa.me/${fone}?text=${encodeURIComponent(`Olá, sou ${R.nome}. Sobre o resumo ${aba === 'consolidado' ? 'acumulado' : 'de ' + (m.ym ? nomeMes(m.ym) : '')}: `)}`;
+    renderConfirma(m);
   }
 
   const salvo = lido();
