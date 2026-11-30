@@ -6,6 +6,22 @@
 <meta name="theme-color" content="#262626">
 <meta name="robots" content="noindex,nofollow">
 <title>Meu resumo · Puxada</title>
+<script>
+window.APP_VER = '7569f453448e';
+// Se a logística publicou uma versão nova do app, recarrega uma vez com ela (o navegador guarda a página antiga por alguns minutos)
+(async () => {
+  try {
+    const c = await fetch(`dados/config.json?v=${Date.now()}`, { cache: 'no-store' }).then(r => r.json());
+    const k = 'resumo.atualizou.' + c.app;
+    if (c.app && c.app !== window.APP_VER && !sessionStorage.getItem(k)) {
+      sessionStorage.setItem(k, '1');
+      await fetch('./', { cache: 'reload' }).catch(() => {});
+      await fetch('index.html', { cache: 'reload' }).catch(() => {});
+      location.reload();
+    }
+  } catch (e) {}
+})();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
