@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Meu resumo · Puxada</title>
 <script>
-window.APP_VER = '7569f453448e';
+window.APP_VER = 'c43ed0f04e42';
 // Se a logística publicou uma versão nova do app, recarrega uma vez com ela (o navegador guarda a página antiga por alguns minutos)
 (async () => {
   try {
@@ -101,6 +101,29 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
 .btn2{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-weight:600;font-size:16px;text-decoration:none;width:100%}
 .nota{margin:0;font-size:13px;color:var(--mut);text-align:center}
 .carregando{color:var(--mut);text-align:center;margin:0}
+/* tempo de viagem */
+.medias{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.medias h2{grid-column:1/-1;margin:0 0 2px;font-family:var(--fd);font-weight:700;font-size:18px}
+.medias div{display:flex;justify-content:space-between;gap:6px;font-size:15px;border-bottom:1px solid #ebe8e4;padding:4px 0}
+.tv{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tv summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.tv summary::-webkit-details-marker{display:none}
+.tv[open] summary{border-bottom:1px solid #ebe8e4}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.pill.ok{background:#e3f4e8;color:#14713c}.pill.ruim{background:#fbe5e2;color:#a3261c}.pill.neutro{background:var(--soft);color:var(--mut)}
+.det{padding:12px 16px 14px;display:flex;flex-direction:column;gap:10px}
+.conta{display:flex;flex-direction:column;gap:3px;background:var(--soft);border-radius:10px;padding:10px 12px;font-size:15px}
+.etapas{display:flex;flex-direction:column}
+.etapa{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px dashed #e3dfda;font-size:15px}
+.etapa:last-child{border-bottom:0}
+.etapa .mono{font-size:14px;white-space:nowrap}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{min-height:42px;border:0;border-radius:9px;background:none;font-weight:600;font-size:15px;color:var(--mut);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--head);color:#fff}
+.tabT{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tabT button{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid #ebe8e4;padding:11px 14px;cursor:pointer}
+.tabT button:last-child{border-bottom:0}
+.tabT strong{font-size:15px}
 </style>
 </head>
 <body>
@@ -109,7 +132,7 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     <div style="display:flex;flex-direction:column;gap:6px">
       <span class="eyebrow">Pau Brasil · Puxada</span>
       <h1>Meu resumo de viagens</h1>
-      <p>Viagens, alimentação, domingos e feriados trabalhados.</p>
+      <p>Viagens, alimentação, domingos e feriados trabalhados e tempo de viagem.</p>
     </div>
     <form id="form" novalidate>
       <div class="campo"><label for="cpf">CPF</label><input id="cpf" type="text" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14"></div>
@@ -133,6 +156,7 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
         <div class="campo"><label for="aUni">Unidade</label><select id="aUni"></select></div>
         <div class="campo"><label for="aMot">Motorista</label><select id="aMot"></select></div>
       </div>
+      <div class="seg" role="group" aria-label="Visão"><button type="button" data-visao="valores" aria-pressed="true">Valores</button><button type="button" data-visao="tempo" aria-pressed="false">Tempo de viagem</button></div>
       <div class="tot"><span class="l" id="aTotL"></span><span id="aTotal" style="font-family:var(--fd);font-weight:700;font-size:38px;line-height:1.1"></span><span class="sm" id="aTotS"></span></div>
       <div id="aLista" style="display:flex;flex-direction:column;gap:12px"></div>
       <p class="nota">Toque num motorista para ver o resumo dele.</p>
@@ -148,6 +172,7 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     <nav role="tablist">
       <button type="button" role="tab" data-aba="viagens" aria-selected="true">Viagens e alimentação</button>
       <button type="button" role="tab" data-aba="domingos" aria-selected="false">Domingos e feriados</button>
+      <button type="button" role="tab" data-aba="tempo" aria-selected="false" hidden>Tempo de viagem</button>
       <button type="button" role="tab" data-aba="consolidado" aria-selected="false">Consolidado</button>
     </nav>
     <div id="conteudo">
@@ -225,6 +250,34 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
   const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
   const nomeMes = ym => `${MESES[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
   const CHAVE = 'resumo.login';
+  // tempo de viagem: minutos -> 18:30; ms (relógio local gravado como UTC) -> 03/11 21:21
+  const hhmm = m => m == null ? '—' : `${Math.floor(Math.abs(m) / 60)}:${String(Math.abs(Math.round(m)) % 60).padStart(2, '0')}`;
+  const dif = m => { const a = Math.abs(Math.round(m)), h = Math.floor(a / 60), mi = a % 60; return h ? `${h}h${String(mi).padStart(2, '0')}` : `${mi} min`; };
+  const dh = t => { const d = new Date(t); return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+  const cap = s => String(s || '').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+  const pctTxt = p => p == null ? '—' : `${Math.abs(p * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}% ${p >= 0 ? 'abaixo' : 'acima'} da meta`;
+  const ETAPA = { saida: 'Saída da revenda', descanso: 'Descanso (Lei 12.619)', refeicao: 'Refeição', posto: 'Posto fiscal', manutencao: 'Manutenção', chegFab: 'Chegada na fábrica', entFab: 'Entrada na fábrica', saiFab: 'Saída da fábrica', chegRev: 'Chegada na revenda' };
+  function htmlTempo(c) {
+    const s = c.resumo || {};
+    const med = [['Jornada total', s.total], ['Direção', s.direcao], ['Refeição', s.refeicao], ['Posto fiscal', s.posto], ['Descanso', s.descanso], ['Espera na fábrica', s.espera], ['Carregamento', s.carregamento]];
+    let h = `<div class="medias"><h2>Médias do mês</h2>${med.map(([l, v]) => `<div><span class="mut">${l}</span><span class="mono">${hhmm(v)}</span></div>`).join('')}</div>`;
+    h += c.viagens.length ? [...c.viagens].sort((a, b) => a.data - b.data).map(v => {
+      const st = !v.conta ? '<span class="pill neutro">em viagem</span>' : !(v.meta > 0) ? '<span class="pill neutro">sem meta</span>'
+        : v.real <= v.meta ? `<span class="pill ok">✓ ${dif(v.meta - v.real)} abaixo</span>` : `<span class="pill ruim">✗ ${dif(v.real - v.meta)} acima</span>`;
+      const et = v.etapas.map(e => `<div class="etapa"><span class="mono">${dh(e.t).slice(0, 5)} ${dh(e.t).slice(6)}</span><span>${ETAPA[e.k] || e.k}${e.fim != null ? ` <span class="mut">até ${dh(e.fim).slice(6)}</span>` : ''}</span><span class="mut" style="white-space:nowrap">${e.fim != null ? dif((e.fim - e.t) / 6e4) : ''}</span></div>`).join('');
+      const conta = v.fechada ? `<div class="conta"><div class="linha"><span>Ida (revenda → fábrica)</span><span class="mono">${hhmm(v.ida)}</span></div>
+          <div class="linha"><span>Volta (fábrica → revenda)</span><span class="mono">${hhmm(v.volta)}</span></div>
+          <div class="linha"><span>Descanso, manutenção (não conta)</span><span class="mono">−${hhmm(v.descanso)}</span></div>
+          <div class="linha"><b>Realizado</b><b class="mono">${hhmm(v.real)}</b></div>
+          <span class="mut">Dentro do realizado: direção ${hhmm(v.direcao)} · refeição ${hhmm(v.refeicao)} · posto fiscal ${hhmm(v.posto)}. Fora: ${hhmm(v.espera)} na fábrica (carregamento ${hhmm(v.carregamento)}).</span></div>`
+        : v.conta ? `<div class="conta"><div class="linha"><b>Realizado lançado</b><b class="mono">${hhmm(v.real)}</b></div><span class="mut">Faltam os horários da fábrica para detalhar esta viagem.</span></div>` : '<span class="mut">Viagem sem chegada lançada ainda.</span>';
+      return `<details class="tv"><summary>
+          <div class="linha"><span class="mono">${dh(v.data).slice(0, 5)} · ${esc(cap(v.destino))}</span>${st}</div>
+          <div class="linha"><span class="mut">${esc(v.placa)} · saída ${dh(v.data).slice(6)}</span><span class="mono">${v.conta ? hhmm(v.real) : '—'}${v.meta > 0 ? ` <span class="mut">/ meta ${hhmm(v.meta)}</span>` : ''}</span></div>
+        </summary><div class="det">${conta}<div class="etapas">${et}</div>${v.obs ? `<span class="mut">Obs.: ${esc(v.obs)}</span>` : ''}</div></details>`;
+    }).join('') : '<div class="vazio">Nenhuma viagem lançada neste mês.</div>';
+    return h;
+  }
   const guardar = v => { try { v ? localStorage.setItem(CHAVE, JSON.stringify(v)) : localStorage.removeItem(CHAVE); } catch (e) {} };
   const lido = () => { try { return JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) { return null; } };
   let R = null, mes = null, aba = 'viagens', ADM = null, modoAdm = false, SESS = null;
@@ -289,11 +342,37 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     const t = m.tot || {}, c = m.confirmado, ok = c && c.alim === (+t.valor || 0).toFixed(2) && c.dias === (+t.valorDias || 0).toFixed(2);
     return `<span class="mut" style="font-weight:600;color:${ok ? '#14713c' : 'var(--mut)'}">${ok ? '✓ Confirmou os valores' : 'Aguardando confirmação'}</span>`;
   }
+  function tempoAdm(r, ym) {
+    const m = ym && r.meses.find(x => x.ym === ym), c = m && m.ciclo; if (!c || !c.resumo || c.resumo.pct == null) return '';
+    return `<div class="linha"><span class="mut">Tempo de viagem (${c.resumo.contadas} viage${c.resumo.contadas === 1 ? 'm' : 'ns'})</span><span class="mono" style="white-space:nowrap;color:${c.resumo.pct >= 0 ? '#14713c' : 'var(--acc)'}">${pctTxt(c.resumo.pct)}</span></div>`;
+  }
+  let visao = 'valores';
+  document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('[data-visao]'); if (!b) return; visao = b.dataset.visao;
+    if (visao === 'tempo' && !$('aMes').value) { const ms = [...$('aMes').options].map(o => o.value).filter(v => v && ADM.motoristas.some(r => r.meses.some(m => m.ym === v && m.ciclo))); if (ms.length) $('aMes').value = ms[0]; }
+    renderAdm(); });
+  function renderTempoAdm(lista, ym) {
+    document.querySelectorAll('.seg [data-visao]').forEach(b => b.setAttribute('aria-pressed', b.dataset.visao === visao));
+    const linhas = lista.map(x => { const m = x.r.meses.find(y => y.ym === ym), c = m && m.ciclo; return { r: x.r, s: c && c.resumo }; })
+      .sort((a, b) => ((b.s && b.s.pct != null) ? b.s.pct : -9) - ((a.s && a.s.pct != null) ? a.s.pct : -9) || a.r.nome.localeCompare(b.r.nome));
+    const com = linhas.filter(l => l.s && l.s.pct != null), media = com.length ? com.reduce((a, l) => a + l.s.pct, 0) / com.length : null;
+    $('aTotL').textContent = `Tempo de viagem · ${ym ? nomeMes(ym) : 'escolha um mês'}`;
+    $('aTotal').textContent = ym ? pctTxt(media) : '—';
+    $('aTotS').textContent = ym ? `Média de ${com.length} motorista${com.length === 1 ? '' : 's'} · ${com.filter(l => l.s.pct >= 0).length} dentro da meta · ${com.reduce((a, l) => a + l.s.contadas, 0)} viagens` : 'O tempo de viagem é por mês.';
+    $('aLista').innerHTML = ym ? `<div class="tabT">${linhas.map(l => `<button type="button" data-i="${ADM.motoristas.indexOf(l.r)}">
+        <strong>${esc(l.r.nome)}</strong><span class="mono" style="white-space:nowrap;color:${!l.s || l.s.pct == null ? 'var(--mut)' : l.s.pct >= 0 ? '#14713c' : 'var(--acc)'}">${l.s && l.s.pct != null ? `${l.s.pct >= 0 ? '✓' : '✗'} ${(Math.abs(l.s.pct) * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%` : '—'}</span>
+        <span class="mut">${l.s ? `${l.s.contadas} viage${l.s.contadas === 1 ? 'm' : 'ns'} · ${l.s.dentro} na meta · real ${hhmm(l.s.realMedio)} / meta ${hhmm(l.s.metaMedia)}` : 'sem viagens lançadas'}</span><span class="mut" style="text-align:right">${l.s && l.s.pct != null ? (l.s.pct >= 0 ? 'abaixo' : 'acima') : ''}</span></button>`).join('')}</div>` : '<div class="vazio">Escolha um mês para ver o tempo de viagem.</div>';
+  }
   function renderAdm() {
     const ym = $('aMes').value, uni = $('aUni').value, motSel = $('aMot').value;
     const daUni = ADM.motoristas.filter(r => !uni || r.unidade === uni);
     $('aMot').innerHTML = '<option value="">Todos</option>' + daUni.map(r => r.nome).sort().map(n => `<option value="${esc(n)}"${n === motSel ? ' selected' : ''}>${esc(n)}</option>`).join('');
     const lista = daUni.filter(r => !$('aMot').value || r.nome === $('aMot').value).map(r => ({ r, t: somaTot(r, ym) })).sort((a, b) => (b.t.valor + b.t.valorDias) - (a.t.valor + a.t.valorDias) || a.r.nome.localeCompare(b.r.nome));
+    const quando0 = new Date(ADM.atualizado).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ' às');
+    $('aInfo').textContent = `${ADM.quem ? `${ADM.quem.nome} · ${ADM.quem.funcao} · ` : ''}${ADM.motoristas.length} motoristas · Atualizado em ${quando0}`;
+    const temTempo = ADM.motoristas.some(r => r.meses.some(m => m.ciclo));
+    document.querySelector('.seg').hidden = !temTempo; if (!temTempo) visao = 'valores';
+    if (visao === 'tempo') { renderTempoAdm(lista, ym); return; }
+    document.querySelectorAll('.seg [data-visao]').forEach(b => b.setAttribute('aria-pressed', b.dataset.visao === visao));
     const g = lista.reduce((a, x) => ({ valor: a.valor + x.t.valor, valorDias: a.valorDias + x.t.valorDias }), { valor: 0, valorDias: 0 });
     const quando = new Date(ADM.atualizado).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ' às');
     $('aInfo').textContent = `${ADM.quem ? `${ADM.quem.nome} · ${ADM.quem.funcao} · ` : ''}${ADM.motoristas.length} motoristas · Atualizado em ${quando}`;
@@ -303,11 +382,12 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     $('aLista').innerHTML = lista.length ? lista.map(x => `<button type="button" class="motC" data-i="${ADM.motoristas.indexOf(x.r)}">
         <div class="linha"><strong>${esc(x.r.nome)}</strong><span class="mono" style="white-space:nowrap">${brl(x.t.valor + x.t.valorDias)}</span></div>
         <div class="linha"><span class="mut">${esc(x.r.unidade || '')} · Alimentação (${x.t.viagens} viage${x.t.viagens === 1 ? 'm' : 'ns'})</span><span class="mono" style="white-space:nowrap">${brl(x.t.valor)}</span></div>
-        <div class="linha"><span class="mut">Domingos e feriados (${x.t.dias} dia${x.t.dias === 1 ? '' : 's'})</span><span class="mono" style="white-space:nowrap">${brl(x.t.valorDias)}</span></div>${statusConf(x.r, ym)}</button>`).join('')
+        <div class="linha"><span class="mut">Domingos e feriados (${x.t.dias} dia${x.t.dias === 1 ? '' : 's'})</span><span class="mono" style="white-space:nowrap">${brl(x.t.valorDias)}</span></div>${tempoAdm(x.r, ym)}${statusConf(x.r, ym)}</button>`).join('')
       : '<div class="vazio">Nenhum motorista com esses filtros.</div>';
   }
   for (const id of ['aMes', 'aUni', 'aMot']) $(id).addEventListener('change', renderAdm);
-  $('aLista').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) abrirMotorista(ADM.motoristas[+b.dataset.i]); });
+  $('aLista').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; abrirMotorista(ADM.motoristas[+b.dataset.i]);
+    if (visao === 'tempo' && $('aMes').value) { aba = 'tempo'; mes = $('aMes').value; render(); } });
   $('aSair').addEventListener('click', () => { ADM = null; $('sair').click(); });
   $('sair').addEventListener('click', () => {
     if (ADM) { R = null; $('resumo').hidden = true; $('admin').hidden = false; renderAdm(); return; }
@@ -358,6 +438,9 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     $('nome').textContent = R.nome;
     $('info').textContent = [R.unidade, `Atualizado em ${quando}`].filter(Boolean).join(' · ');
     $('meses').innerHTML = R.meses.map(x => `<button type="button" data-mes="${x.ym}" aria-pressed="${x.ym === mes}">${nomeMes(x.ym)}</button>`).join('');
+    const temTempo = R.meses.some(x => x.ciclo);
+    document.querySelector('nav [data-aba="tempo"]').hidden = !temTempo;
+    if (aba === 'tempo' && !temTempo) aba = 'viagens';
     document.querySelectorAll('nav [data-aba]').forEach(b => b.setAttribute('aria-selected', b.dataset.aba === aba));
     const mesTxt = m.ym ? MESES[+m.ym.slice(5, 7) - 1].toLowerCase() : '';
     let html = '';
@@ -377,6 +460,13 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
       const tot = ['viagens', 'refeicoes', 'valor', 'dias', 'valorDias'].reduce((o, k) => (o[k] = sum(t => t[k]), o), {});
       html = [...R.meses].reverse().map(x => card(x, false)).join('') + card({ tot }, true);
       $('nota').textContent = 'Toque num mês para ver as viagens daquele mês.';
+    } else if (aba === 'tempo') {
+      const c = m.ciclo, s = (c && c.resumo) || {};
+      $('totL').textContent = `Tempo de viagem em ${mesTxt}`;
+      $('total').textContent = c ? pctTxt(s.pct) : '—';
+      $('totS').textContent = c ? `${s.contadas || 0} viage${s.contadas === 1 ? 'm' : 'ns'} · ${s.dentro || 0} dentro da meta · realizado médio ${hhmm(s.realMedio)} · meta média ${hhmm(s.metaMedia)}` : '';
+      html = c ? htmlTempo(c) : '<div class="vazio">O tempo de viagem deste mês ainda não foi lançado.</div>';
+      $('nota').textContent = 'Realizado = ida + volta, sem o descanso da Lei 12.619 e sem o tempo dentro da fábrica. Toque numa viagem para ver as paradas.';
     } else if (aba === 'viagens') {
       $('totL').textContent = `Alimentação em ${mesTxt}`;
       $('total').textContent = brl(t.valor);
@@ -406,7 +496,7 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     const fone = tel.length === 10 || tel.length === 11 ? '55' + tel : tel;
     $('whats').hidden = fone.length < 12 || !!ADM;
     $('whats').textContent = aba === 'domingos' ? 'Faltou algum dia? Falar com a logística' : 'Falar com a logística';
-    $('whats').href = `https://wa.me/${fone}?text=${encodeURIComponent(`Olá, sou ${R.nome}. Sobre o resumo ${aba === 'consolidado' ? 'acumulado' : 'de ' + (m.ym ? nomeMes(m.ym) : '')}: `)}`;
+    $('whats').href = `https://wa.me/${fone}?text=${encodeURIComponent(`Olá, sou ${R.nome}. Sobre ${aba === 'tempo' ? 'o tempo de viagem' : 'o resumo'} ${aba === 'consolidado' ? 'acumulado' : 'de ' + (m.ym ? nomeMes(m.ym) : '')}: `)}`;
     renderConfirma(m);
   }
 
