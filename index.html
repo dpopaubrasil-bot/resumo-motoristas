@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Meu resumo · Puxada</title>
 <script>
-window.APP_VER = 'c43ed0f04e42';
+window.APP_VER = 'c2bf1d6c712d';
 // Se a logística publicou uma versão nova do app, recarrega uma vez com ela (o navegador guarda a página antiga por alguns minutos)
 (async () => {
   try {
@@ -64,8 +64,8 @@ header .eyebrow{color:#f0a39b}
 #meses{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
 #meses button{flex:none;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid #6b6560;background:transparent;color:#fff;font-weight:600;font-size:15px;cursor:pointer}
 #meses button[aria-pressed=true]{background:#fff;color:var(--head);border-color:#fff;font-weight:700}
-nav{display:flex;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
-nav button{flex:1;padding:10px 4px;font-weight:600;font-size:15px;line-height:1.2;color:var(--mut);background:none;border:0;border-bottom:3px solid transparent;cursor:pointer;min-height:48px}
+nav{display:flex;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+nav button{flex:1 0 auto;white-space:nowrap;padding:10px 12px;font-weight:600;font-size:15px;line-height:1.2;color:var(--mut);background:none;border:0;border-bottom:3px solid transparent;cursor:pointer;min-height:48px}
 nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-color:var(--acc)}
 #conteudo{padding:18px 16px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
 .tot{background:var(--head);color:#fff;border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:4px}
@@ -117,7 +117,7 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
 .etapa{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px dashed #e3dfda;font-size:15px}
 .etapa:last-child{border-bottom:0}
 .etapa .mono{font-size:14px;white-space:nowrap}
-.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
 .seg button{min-height:42px;border:0;border-radius:9px;background:none;font-weight:600;font-size:15px;color:var(--mut);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--head);color:#fff}
 .tabT{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -132,7 +132,7 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     <div style="display:flex;flex-direction:column;gap:6px">
       <span class="eyebrow">Pau Brasil · Puxada</span>
       <h1>Meu resumo de viagens</h1>
-      <p>Viagens, alimentação, domingos e feriados trabalhados e tempo de viagem.</p>
+      <p>Viagens, alimentação, domingos e feriados, tempo de viagem e média de combustível.</p>
     </div>
     <form id="form" novalidate>
       <div class="campo"><label for="cpf">CPF</label><input id="cpf" type="text" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14"></div>
@@ -156,7 +156,7 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
         <div class="campo"><label for="aUni">Unidade</label><select id="aUni"></select></div>
         <div class="campo"><label for="aMot">Motorista</label><select id="aMot"></select></div>
       </div>
-      <div class="seg" role="group" aria-label="Visão"><button type="button" data-visao="valores" aria-pressed="true">Valores</button><button type="button" data-visao="tempo" aria-pressed="false">Tempo de viagem</button></div>
+      <div class="seg" role="group" aria-label="Visão"><button type="button" data-visao="valores" aria-pressed="true">Valores</button><button type="button" data-visao="tempo" aria-pressed="false">Tempo de viagem</button><button type="button" data-visao="comb" aria-pressed="false">Combustível</button></div>
       <div class="tot"><span class="l" id="aTotL"></span><span id="aTotal" style="font-family:var(--fd);font-weight:700;font-size:38px;line-height:1.1"></span><span class="sm" id="aTotS"></span></div>
       <div id="aLista" style="display:flex;flex-direction:column;gap:12px"></div>
       <p class="nota">Toque num motorista para ver o resumo dele.</p>
@@ -173,6 +173,7 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
       <button type="button" role="tab" data-aba="viagens" aria-selected="true">Viagens e alimentação</button>
       <button type="button" role="tab" data-aba="domingos" aria-selected="false">Domingos e feriados</button>
       <button type="button" role="tab" data-aba="tempo" aria-selected="false" hidden>Tempo de viagem</button>
+      <button type="button" role="tab" data-aba="comb" aria-selected="false" hidden>Combustível</button>
       <button type="button" role="tab" data-aba="consolidado" aria-selected="false">Consolidado</button>
     </nav>
     <div id="conteudo">
@@ -257,6 +258,22 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
   const cap = s => String(s || '').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
   const pctTxt = p => p == null ? '—' : `${Math.abs(p * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}% ${p >= 0 ? 'abaixo' : 'acima'} da meta`;
   const ETAPA = { saida: 'Saída da revenda', descanso: 'Descanso (Lei 12.619)', refeicao: 'Refeição', posto: 'Posto fiscal', manutencao: 'Manutenção', chegFab: 'Chegada na fábrica', entFab: 'Entrada na fábrica', saiFab: 'Saída da fábrica', chegRev: 'Chegada na revenda' };
+  const n2 = (v, d = 2) => v == null ? '—' : (+v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const pctComb = p => p == null ? '—' : `${n2(Math.abs(p * 100), 1)}% ${p >= 0 ? 'acima' : 'abaixo'} da meta`;
+  // mês de combustível fechado = mês que já terminou (horário de Brasília)
+  const fechadoComb = ym => ym < new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }).slice(0, 7);
+  function htmlComb(c, ym) {
+    const s = c.resumo || {};
+    return `<div class="medias"><h2>Resultado do mês</h2>
+      <div><span class="mut">Sua média</span><span class="mono">${n2(s.media)} km/l</span></div>
+      <div><span class="mut">Meta</span><span class="mono">${n2(s.meta)} km/l</span></div>
+      <div><span class="mut">Km rodados</span><span class="mono">${n2(s.km, 0)}</span></div>
+      <div><span class="mut">Litros</span><span class="mono">${n2(s.litros, 1)}</span></div>
+      ${s.salvaEm ? `<div class="linha" style="grid-column:1/-1;border:0;padding-top:6px">${fechadoComb(ym)
+        ? `<span><b>Mês fechado:</b> <span class="mut">este é o resultado final de ${nomeMes(ym)}.</span></span>`
+        : `<span class="mut">Média de combustível atualizada até: <b>${new Date(s.salvaEm).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: '2-digit' })}</b></span>`}</div>` : ''}</div>
+      <div class="vazio">Para ver o detalhe por dia e por caminhão, procure o time de Frota.</div>`;
+  }
   function htmlTempo(c) {
     const s = c.resumo || {};
     const med = [['Jornada total', s.total], ['Direção', s.direcao], ['Refeição', s.refeicao], ['Posto fiscal', s.posto], ['Descanso', s.descanso], ['Espera na fábrica', s.espera], ['Carregamento', s.carregamento]];
@@ -348,7 +365,8 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
   }
   let visao = 'valores';
   document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('[data-visao]'); if (!b) return; visao = b.dataset.visao;
-    if (visao === 'tempo' && !$('aMes').value) { const ms = [...$('aMes').options].map(o => o.value).filter(v => v && ADM.motoristas.some(r => r.meses.some(m => m.ym === v && m.ciclo))); if (ms.length) $('aMes').value = ms[0]; }
+    const chave = visao === 'tempo' ? 'ciclo' : visao === 'comb' ? 'comb' : null;
+    if (chave && !$('aMes').value) { const ms = [...$('aMes').options].map(o => o.value).filter(v => v && ADM.motoristas.some(r => r.meses.some(m => m.ym === v && m[chave]))); if (ms.length) $('aMes').value = ms[0]; }
     renderAdm(); });
   function renderTempoAdm(lista, ym) {
     document.querySelectorAll('.seg [data-visao]').forEach(b => b.setAttribute('aria-pressed', b.dataset.visao === visao));
@@ -362,6 +380,18 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
         <strong>${esc(l.r.nome)}</strong><span class="mono" style="white-space:nowrap;color:${!l.s || l.s.pct == null ? 'var(--mut)' : l.s.pct >= 0 ? '#14713c' : 'var(--acc)'}">${l.s && l.s.pct != null ? `${l.s.pct >= 0 ? '✓' : '✗'} ${(Math.abs(l.s.pct) * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%` : '—'}</span>
         <span class="mut">${l.s ? `${l.s.contadas} viage${l.s.contadas === 1 ? 'm' : 'ns'} · ${l.s.dentro} na meta · real ${hhmm(l.s.realMedio)} / meta ${hhmm(l.s.metaMedia)}` : 'sem viagens lançadas'}</span><span class="mut" style="text-align:right">${l.s && l.s.pct != null ? (l.s.pct >= 0 ? 'abaixo' : 'acima') : ''}</span></button>`).join('')}</div>` : '<div class="vazio">Escolha um mês para ver o tempo de viagem.</div>';
   }
+  function renderCombAdm(lista, ym) {
+    document.querySelectorAll('.seg [data-visao]').forEach(b => b.setAttribute('aria-pressed', b.dataset.visao === visao));
+    const linhas = lista.map(x => { const m = x.r.meses.find(y => y.ym === ym), c = m && m.comb; return { r: x.r, s: c && c.resumo }; })
+      .sort((a, b) => ((b.s && b.s.pct != null) ? b.s.pct : -9) - ((a.s && a.s.pct != null) ? a.s.pct : -9) || a.r.nome.localeCompare(b.r.nome));
+    const com = linhas.filter(l => l.s && l.s.pct != null), km = com.reduce((a, l) => a + l.s.km, 0), lt = com.reduce((a, l) => a + l.s.litros, 0);
+    $('aTotL').textContent = `Combustível · ${ym ? nomeMes(ym) : 'escolha um mês'}`;
+    $('aTotal').textContent = ym && lt ? `${n2(km / lt)} km/l` : '—';
+    $('aTotS').textContent = ym ? `Média do time (km ÷ litros) · ${com.filter(l => l.s.pct >= 0).length} de ${com.length} motoristas na meta` : 'A média de combustível é por mês.';
+    $('aLista').innerHTML = ym ? `<div class="tabT">${linhas.map(l => `<button type="button" data-i="${ADM.motoristas.indexOf(l.r)}">
+        <strong>${esc(l.r.nome)}</strong><span class="mono" style="white-space:nowrap;color:${!l.s || l.s.pct == null ? 'var(--mut)' : l.s.pct >= 0 ? '#14713c' : 'var(--acc)'}">${l.s && l.s.pct != null ? `${l.s.pct >= 0 ? '✓' : '✗'} ${n2(Math.abs(l.s.pct * 100), 1)}%` : '—'}</span>
+        <span class="mut">${l.s ? `média ${n2(l.s.media)} / meta ${n2(l.s.meta)} km/l · ${n2(l.s.km, 0)} km` : 'sem lançamentos'}</span><span class="mut" style="text-align:right">${l.s && l.s.pct != null ? (l.s.pct >= 0 ? 'acima' : 'abaixo') : ''}</span></button>`).join('')}</div>` : '<div class="vazio">Escolha um mês para ver a média de combustível.</div>';
+  }
   function renderAdm() {
     const ym = $('aMes').value, uni = $('aUni').value, motSel = $('aMot').value;
     const daUni = ADM.motoristas.filter(r => !uni || r.unidade === uni);
@@ -369,9 +399,12 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     const lista = daUni.filter(r => !$('aMot').value || r.nome === $('aMot').value).map(r => ({ r, t: somaTot(r, ym) })).sort((a, b) => (b.t.valor + b.t.valorDias) - (a.t.valor + a.t.valorDias) || a.r.nome.localeCompare(b.r.nome));
     const quando0 = new Date(ADM.atualizado).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ' às');
     $('aInfo').textContent = `${ADM.quem ? `${ADM.quem.nome} · ${ADM.quem.funcao} · ` : ''}${ADM.motoristas.length} motoristas · Atualizado em ${quando0}`;
-    const temTempo = ADM.motoristas.some(r => r.meses.some(m => m.ciclo));
-    document.querySelector('.seg').hidden = !temTempo; if (!temTempo) visao = 'valores';
+    const temTempo = ADM.motoristas.some(r => r.meses.some(m => m.ciclo)), temComb = ADM.motoristas.some(r => r.meses.some(m => m.comb));
+    document.querySelector('.seg [data-visao="tempo"]').hidden = !temTempo; document.querySelector('.seg [data-visao="comb"]').hidden = !temComb;
+    document.querySelector('.seg').hidden = !temTempo && !temComb;
+    if ((visao === 'tempo' && !temTempo) || (visao === 'comb' && !temComb)) visao = 'valores';
     if (visao === 'tempo') { renderTempoAdm(lista, ym); return; }
+    if (visao === 'comb') { renderCombAdm(lista, ym); return; }
     document.querySelectorAll('.seg [data-visao]').forEach(b => b.setAttribute('aria-pressed', b.dataset.visao === visao));
     const g = lista.reduce((a, x) => ({ valor: a.valor + x.t.valor, valorDias: a.valorDias + x.t.valorDias }), { valor: 0, valorDias: 0 });
     const quando = new Date(ADM.atualizado).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ' às');
@@ -387,7 +420,7 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
   }
   for (const id of ['aMes', 'aUni', 'aMot']) $(id).addEventListener('change', renderAdm);
   $('aLista').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; abrirMotorista(ADM.motoristas[+b.dataset.i]);
-    if (visao === 'tempo' && $('aMes').value) { aba = 'tempo'; mes = $('aMes').value; render(); } });
+    if (visao !== 'valores' && $('aMes').value) { aba = visao; mes = $('aMes').value; render(); } });
   $('aSair').addEventListener('click', () => { ADM = null; $('sair').click(); });
   $('sair').addEventListener('click', () => {
     if (ADM) { R = null; $('resumo').hidden = true; $('admin').hidden = false; renderAdm(); return; }
@@ -438,10 +471,12 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     $('nome').textContent = R.nome;
     $('info').textContent = [R.unidade, `Atualizado em ${quando}`].filter(Boolean).join(' · ');
     $('meses').innerHTML = R.meses.map(x => `<button type="button" data-mes="${x.ym}" aria-pressed="${x.ym === mes}">${nomeMes(x.ym)}</button>`).join('');
-    const temTempo = R.meses.some(x => x.ciclo);
+    const temTempo = R.meses.some(x => x.ciclo), temComb = R.meses.some(x => x.comb);
     document.querySelector('nav [data-aba="tempo"]').hidden = !temTempo;
-    if (aba === 'tempo' && !temTempo) aba = 'viagens';
+    document.querySelector('nav [data-aba="comb"]').hidden = !temComb;
+    if ((aba === 'tempo' && !temTempo) || (aba === 'comb' && !temComb)) aba = 'viagens';
     document.querySelectorAll('nav [data-aba]').forEach(b => b.setAttribute('aria-selected', b.dataset.aba === aba));
+    { const nv = document.querySelector('nav'), sel = nv.querySelector('[aria-selected=true]'); if (sel) nv.scrollLeft = Math.max(0, sel.offsetLeft - (nv.clientWidth - sel.offsetWidth) / 2); }
     const mesTxt = m.ym ? MESES[+m.ym.slice(5, 7) - 1].toLowerCase() : '';
     let html = '';
     $('meses').hidden = aba === 'consolidado';
@@ -467,6 +502,13 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
       $('totS').textContent = c ? `${s.contadas || 0} viage${s.contadas === 1 ? 'm' : 'ns'} · ${s.dentro || 0} dentro da meta · realizado médio ${hhmm(s.realMedio)} · meta média ${hhmm(s.metaMedia)}` : '';
       html = c ? htmlTempo(c) : '<div class="vazio">O tempo de viagem deste mês ainda não foi lançado.</div>';
       $('nota').textContent = 'Realizado = ida + volta, sem o descanso da Lei 12.619 e sem o tempo dentro da fábrica. Toque numa viagem para ver as paradas.';
+    } else if (aba === 'comb') {
+      const c = m.comb, s = (c && c.resumo) || {};
+      $('totL').textContent = `Média de combustível em ${mesTxt}${c && fechadoComb(m.ym) ? ' · mês fechado' : ''}`;
+      $('total').textContent = c ? pctComb(s.pct) : '—';
+      $('totS').textContent = c ? `Sua média ${n2(s.media)} km/l · meta ${n2(s.meta)} km/l` : '';
+      html = c ? htmlComb(c, m.ym) : '<div class="vazio">A média de combustível deste mês ainda não foi lançada.</div>';
+      $('nota').textContent = 'Média do mês = km rodados ÷ litros abastecidos no mês. Quanto maior a média, melhor.';
     } else if (aba === 'viagens') {
       $('totL').textContent = `Alimentação em ${mesTxt}`;
       $('total').textContent = brl(t.valor);
@@ -496,7 +538,7 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     const fone = tel.length === 10 || tel.length === 11 ? '55' + tel : tel;
     $('whats').hidden = fone.length < 12 || !!ADM;
     $('whats').textContent = aba === 'domingos' ? 'Faltou algum dia? Falar com a logística' : 'Falar com a logística';
-    $('whats').href = `https://wa.me/${fone}?text=${encodeURIComponent(`Olá, sou ${R.nome}. Sobre ${aba === 'tempo' ? 'o tempo de viagem' : 'o resumo'} ${aba === 'consolidado' ? 'acumulado' : 'de ' + (m.ym ? nomeMes(m.ym) : '')}: `)}`;
+    $('whats').href = `https://wa.me/${fone}?text=${encodeURIComponent(`Olá, sou ${R.nome}. Sobre ${aba === 'tempo' ? 'o tempo de viagem' : aba === 'comb' ? 'a média de combustível' : 'o resumo'} ${aba === 'consolidado' ? 'acumulado' : 'de ' + (m.ym ? nomeMes(m.ym) : '')}: `)}`;
     renderConfirma(m);
   }
 
