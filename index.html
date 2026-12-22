@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Meu resumo · Puxada</title>
 <script>
-window.APP_VER = 'c2bf1d6c712d';
+window.APP_VER = 'eef6da43f29c';
 // Se a logística publicou uma versão nova do app, recarrega uma vez com ela (o navegador guarda a página antiga por alguns minutos)
 (async () => {
   try {
@@ -132,7 +132,7 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     <div style="display:flex;flex-direction:column;gap:6px">
       <span class="eyebrow">Pau Brasil · Puxada</span>
       <h1>Meu resumo de viagens</h1>
-      <p>Viagens, alimentação, domingos e feriados, tempo de viagem e média de combustível.</p>
+      <p>Viagens, alimentação, domingos/DSR e feriados, tempo de viagem e média de combustível.</p>
     </div>
     <form id="form" novalidate>
       <div class="campo"><label for="cpf">CPF</label><input id="cpf" type="text" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14"></div>
@@ -171,7 +171,8 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     </header>
     <nav role="tablist">
       <button type="button" role="tab" data-aba="viagens" aria-selected="true">Viagens e alimentação</button>
-      <button type="button" role="tab" data-aba="domingos" aria-selected="false">Domingos e feriados</button>
+      <button type="button" role="tab" data-aba="escala" aria-selected="false" hidden>Minha DSR</button>
+      <button type="button" role="tab" data-aba="domingos" aria-selected="false">DSR e feriados</button>
       <button type="button" role="tab" data-aba="tempo" aria-selected="false" hidden>Tempo de viagem</button>
       <button type="button" role="tab" data-aba="comb" aria-selected="false" hidden>Combustível</button>
       <button type="button" role="tab" data-aba="consolidado" aria-selected="false">Consolidado</button>
@@ -273,6 +274,22 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
         ? `<span><b>Mês fechado:</b> <span class="mut">este é o resultado final de ${nomeMes(ym)}.</span></span>`
         : `<span class="mut">Média de combustível atualizada até: <b>${new Date(s.salvaEm).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: '2-digit' })}</b></span>`}</div>` : ''}</div>
       <div class="vazio">Para ver o detalhe por dia e por caminhão, procure o time de Frota.</div>`;
+  }
+  // escala 5x2: semana vigente (segunda a domingo), no horário de Brasília
+  const DIAS7 = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+  const hojeBR = () => { const s = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }); return Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)); };
+  const ddmm = t => { const d = new Date(t); return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
+  function semanaEscala(E, seg) {
+    const ms = E.meses.filter(m => m[0] <= seg + 6 * 864e5); const p = (ms.length ? ms[ms.length - 1] : E.meses[0])[1].split(',');
+    // na semana de virada da escala vale o padrão do dia (a troca acontece numa segunda-feira)
+    return DIAS7.map((n, i) => { const t = seg + i * 864e5, mm = E.meses.filter(m => m[0] <= t), pp = (mm.length ? mm[mm.length - 1] : E.meses[0])[1].split(','); const fora = E.ate != null && t > E.ate; return { n, t, cod: fora ? '?' : pp[i], dsr: !fora && pp[i] === 'F', antes: t < E.desde }; });
+  }
+  function htmlEscala(E) {
+    const hoje = hojeBR(), wd = (new Date(hoje).getUTCDay() + 6) % 7, seg = hoje - wd * 864e5;
+    const dias = semanaEscala(E, seg);
+    return `<div class="dias">${dias.map(d => `<div class="dia" style="${d.t === hoje ? 'background:#fff4d6' : ''}"><div><span class="mono">${d.n}${d.t === hoje ? ' · hoje' : ''}</span><span class="mut">${ddmm(d.t)}</span></div>
+        <div style="align-items:flex-end">${d.dsr ? '<span class="pill ruim" style="background:var(--acc);color:#fff">DSR</span>' : d.cod === '?' ? '<span class="pill neutro">A definir</span>' : ({ FE: '<span class="pill ok">Férias</span>', AF: '<span class="pill neutro">Afastado</span>', BH: '<span class="pill neutro">Banco de horas</span>' }[d.cod] || '<span class="pill neutro">Trabalho</span>')}</div></div>`).join('')}</div>
+      <div class="medias"><h2>Próxima semana</h2><div style="grid-column:1/-1;border:0"><span class="mut">Será definido e repassado antecipadamente para você.</span></div></div>`;
   }
   function htmlTempo(c) {
     const s = c.resumo || {};
@@ -411,11 +428,11 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     $('aInfo').textContent = `${ADM.quem ? `${ADM.quem.nome} · ${ADM.quem.funcao} · ` : ''}${ADM.motoristas.length} motoristas · Atualizado em ${quando}`;
     $('aTotL').textContent = `${ym ? nomeMes(ym) : 'Acumulado'} · ${lista.length} motorista${lista.length === 1 ? '' : 's'}`;
     $('aTotal').textContent = brl(g.valor + g.valorDias);
-    $('aTotS').textContent = `Alimentação ${brl(g.valor)} · Domingos e feriados ${brl(g.valorDias)}`;
+    $('aTotS').textContent = `Alimentação ${brl(g.valor)} · Domingos/DSR e feriados ${brl(g.valorDias)}`;
     $('aLista').innerHTML = lista.length ? lista.map(x => `<button type="button" class="motC" data-i="${ADM.motoristas.indexOf(x.r)}">
         <div class="linha"><strong>${esc(x.r.nome)}</strong><span class="mono" style="white-space:nowrap">${brl(x.t.valor + x.t.valorDias)}</span></div>
         <div class="linha"><span class="mut">${esc(x.r.unidade || '')} · Alimentação (${x.t.viagens} viage${x.t.viagens === 1 ? 'm' : 'ns'})</span><span class="mono" style="white-space:nowrap">${brl(x.t.valor)}</span></div>
-        <div class="linha"><span class="mut">Domingos e feriados (${x.t.dias} dia${x.t.dias === 1 ? '' : 's'})</span><span class="mono" style="white-space:nowrap">${brl(x.t.valorDias)}</span></div>${tempoAdm(x.r, ym)}${statusConf(x.r, ym)}</button>`).join('')
+        <div class="linha"><span class="mut">Domingos/DSR e feriados (${x.t.dias} dia${x.t.dias === 1 ? '' : 's'})</span><span class="mono" style="white-space:nowrap">${brl(x.t.valorDias)}</span></div>${tempoAdm(x.r, ym)}${statusConf(x.r, ym)}</button>`).join('')
       : '<div class="vazio">Nenhum motorista com esses filtros.</div>';
   }
   for (const id of ['aMes', 'aUni', 'aMot']) $(id).addEventListener('change', renderAdm);
@@ -435,19 +452,19 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
   const valoresConf = m => ({ alim: (+(m.tot || {}).valor || 0).toFixed(2), dias: (+(m.tot || {}).valorDias || 0).toFixed(2) });
   function renderConfirma(m) {
     const el = $('confirma');
-    if (ADM || aba === 'consolidado' || !m.fechado || !SESS || !SESS.conf) { el.hidden = true; return; }
+    if (ADM || aba === 'consolidado' || aba === 'escala' || !m.fechado || !SESS || !SESS.conf) { el.hidden = true; return; }
     const v = valoresConf(m), loc = lidoConf(m.ym);
     const feito = (m.confirmado && m.confirmado.alim === v.alim && m.confirmado.dias === v.dias && m.confirmado) || (loc && loc.alim === v.alim && loc.dias === v.dias && loc);
     el.hidden = false; el.className = 'confirma' + (feito ? ' ok' : '');
     const total = brl(+v.alim + +v.dias), mesTxt = nomeMes(m.ym);
     if (feito) {
       const q = new Date(feito.em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', ' às');
-      el.innerHTML = `<strong>✓ Você confirmou os valores de ${esc(mesTxt)} em ${q}.</strong><span class="mut">Alimentação ${brl(v.alim)} · Domingos e feriados ${brl(v.dias)} · Total ${total}</span>`;
+      el.innerHTML = `<strong>✓ Você confirmou os valores de ${esc(mesTxt)} em ${q}.</strong><span class="mut">Alimentação ${brl(v.alim)} · Domingos/DSR e feriados ${brl(v.dias)} · Total ${total}</span>`;
       return;
     }
     el.innerHTML = `<strong>Confira e confirme seus valores de ${esc(mesTxt)}</strong>
       <div class="linha"><span>Alimentação</span><span class="mono">${brl(v.alim)}</span></div>
-      <div class="linha"><span>Domingos e feriados</span><span class="mono">${brl(v.dias)}</span></div>
+      <div class="linha"><span>Domingos/DSR e feriados</span><span class="mono">${brl(v.dias)}</span></div>
       <div class="linha"><span><b>Total</b></span><span class="mono">${total}</span></div>
       <button class="btn" type="button" id="btnConfirmo">Confirmo os valores</button>
       <a class="btn2" id="btnDiscordo" href="#">Não concordo · falar com a logística</a>
@@ -471,7 +488,9 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     $('nome').textContent = R.nome;
     $('info').textContent = [R.unidade, `Atualizado em ${quando}`].filter(Boolean).join(' · ');
     $('meses').innerHTML = R.meses.map(x => `<button type="button" data-mes="${x.ym}" aria-pressed="${x.ym === mes}">${nomeMes(x.ym)}</button>`).join('');
-    const temTempo = R.meses.some(x => x.ciclo), temComb = R.meses.some(x => x.comb);
+    const temTempo = R.meses.some(x => x.ciclo), temComb = R.meses.some(x => x.comb), temEsc = !!(R.escala && R.escala.meses && R.escala.meses.length);
+    document.querySelector('nav [data-aba="escala"]').hidden = !temEsc;
+    if (aba === 'escala' && !temEsc) aba = 'viagens';
     document.querySelector('nav [data-aba="tempo"]').hidden = !temTempo;
     document.querySelector('nav [data-aba="comb"]').hidden = !temComb;
     if ((aba === 'tempo' && !temTempo) || (aba === 'comb' && !temComb)) aba = 'viagens';
@@ -479,18 +498,18 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     { const nv = document.querySelector('nav'), sel = nv.querySelector('[aria-selected=true]'); if (sel) nv.scrollLeft = Math.max(0, sel.offsetLeft - (nv.clientWidth - sel.offsetWidth) / 2); }
     const mesTxt = m.ym ? MESES[+m.ym.slice(5, 7) - 1].toLowerCase() : '';
     let html = '';
-    $('meses').hidden = aba === 'consolidado';
+    $('meses').hidden = aba === 'consolidado' || aba === 'escala';
     if (aba === 'consolidado') {
       const sum = (f) => R.meses.reduce((a, x) => a + (+f(x.tot || {}) || 0), 0);
       const vA = sum(t => t.valor), vD = sum(t => t.valorDias);
       $('totL').textContent = `Acumulado desde ${R.meses.length ? nomeMes(R.meses[0].ym).toLowerCase() : ''}`;
       $('total').textContent = brl(vA + vD);
-      $('totS').textContent = `Alimentação ${brl(vA)} · Domingos e feriados ${brl(vD)}`;
+      $('totS').textContent = `Alimentação ${brl(vA)} · Domingos/DSR e feriados ${brl(vD)}`;
       const card = (x, acum) => { const t = x.tot || {};
         return `<${acum ? 'div' : 'button type="button"'} class="mesC${acum ? ' acum' : ''}"${acum ? '' : ` data-ir="${x.ym}"`}>
           <div class="linha"><h2>${acum ? 'Acumulado' : nomeMes(x.ym)}</h2><span class="mono" style="white-space:nowrap;font-size:18px">${brl((+t.valor || 0) + (+t.valorDias || 0))}</span></div>
           <div class="linha"><span class="mut">Alimentação · ${t.viagens || 0} viage${t.viagens === 1 ? 'm' : 'ns'}, ${t.refeicoes || 0} refeições</span><span class="mono" style="white-space:nowrap">${brl(t.valor)}</span></div>
-          <div class="linha"><span class="mut">Domingos e feriados · ${t.dias || 0} dia${t.dias === 1 ? '' : 's'}</span><span class="mono" style="white-space:nowrap">${brl(t.valorDias)}</span></div>
+          <div class="linha"><span class="mut">Domingos/DSR e feriados · ${t.dias || 0} dia${t.dias === 1 ? '' : 's'}</span><span class="mono" style="white-space:nowrap">${brl(t.valorDias)}</span></div>
         </${acum ? 'div' : 'button'}>`; };
       const tot = ['viagens', 'refeicoes', 'valor', 'dias', 'valorDias'].reduce((o, k) => (o[k] = sum(t => t[k]), o), {});
       html = [...R.meses].reverse().map(x => card(x, false)).join('') + card({ tot }, true);
@@ -502,6 +521,13 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
       $('totS').textContent = c ? `${s.contadas || 0} viage${s.contadas === 1 ? 'm' : 'ns'} · ${s.dentro || 0} dentro da meta · realizado médio ${hhmm(s.realMedio)} · meta média ${hhmm(s.metaMedia)}` : '';
       html = c ? htmlTempo(c) : '<div class="vazio">O tempo de viagem deste mês ainda não foi lançado.</div>';
       $('nota').textContent = 'Realizado = ida + volta, sem o descanso da Lei 12.619 e sem o tempo dentro da fábrica. Toque numa viagem para ver as paradas.';
+    } else if (aba === 'escala') {
+      const E = R.escala, hoje = hojeBR(), seg = hoje - ((new Date(hoje).getUTCDay() + 6) % 7) * 864e5, ds = E ? semanaEscala(E, seg) : [];
+      $('totL').textContent = `Sua DSR nesta semana · ${ddmm(seg)} a ${ddmm(seg + 6 * 864e5)}`;
+      $('total').textContent = !E ? '—' : ds.every(d => d.cod === '?') ? 'A definir' : ds.every(d => d.cod === 'FE') ? 'Férias' : ds.filter(d => d.dsr).map(d => d.n.toLowerCase()).join(' e ') || 'sem DSR';
+      $('totS').textContent = 'Escala 5x2: 2 dias de DSR por semana. A DSR pode mudar de um mês para o outro (rodízio).';
+      html = E ? htmlEscala(E) : '<div class="vazio">Sua escala ainda não foi lançada.</div>';
+      $('nota').textContent = 'Trabalhou na sua DSR? Ela entra na aba DSR e feriados. Dúvidas sobre a escala, fale com a logística.';
     } else if (aba === 'comb') {
       const c = m.comb, s = (c && c.resumo) || {};
       $('totL').textContent = `Média de combustível em ${mesTxt}${c && fechadoComb(m.ym) ? ' · mês fechado' : ''}`;
@@ -523,12 +549,12 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
       if (m.andamento.length) html += `<div class="aviso">Em andamento (entra no próximo resumo): saída ${m.andamento.map(a => esc(a.saida)).join(', ')}.</div>`;
       $('nota').textContent = `Café 02h–11h · Almoço 11h–18h · Janta 18h–02h · ${brl(R.valorRefeicao)} por refeição`;
     } else {
-      $('totL').textContent = `Domingos e feriados em ${mesTxt}`;
+      $('totL').textContent = `Domingos/DSR e feriados em ${mesTxt}`;
       $('total').textContent = brl(t.valorDias);
-      $('totS').textContent = `${t.dias || 0} dia${t.dias === 1 ? '' : 's'} · Domingos ${t.domingos || 0} · Feriados ${t.feriados || 0} · ${brl(R.valorDia)} por dia`;
+      $('totS').textContent = `${t.dias || 0} dia${t.dias === 1 ? '' : 's'} · Domingos/DSR ${t.domingos || 0} · Feriados ${t.feriados || 0} · ${brl(R.valorDia)} por dia`;
       html = m.dias.length ? `<div class="dias">${m.dias.map(d => `<div class="dia"><div>
           <span class="mono">${esc(d.data)} · ${esc(d.dia)}</span><span class="mut">${esc(d.motivo)}</span>
-          <span class="mut" style="font-size:13px">Jornada ${esc(d.jornada)}${d.horas ? ' · ' + esc(d.horas) : ''}</span></div>
+          <span class="mut" style="font-size:13px">${/^Em viagem/.test(d.jornada) ? esc(d.jornada) : 'Jornada ' + esc(d.jornada)}${d.horas ? ' · ' + esc(d.horas) : ''}</span></div>
           <span class="mono" style="white-space:nowrap">${brl(d.valor)}</span></div>`).join('')}</div>`
         : '<div class="vazio">Nenhum domingo ou feriado trabalhado neste mês.</div>';
       $('nota').textContent = 'Conta o domingo ou feriado com jornada em qualquer horário do dia, uma vez por dia.';
@@ -538,7 +564,7 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     const fone = tel.length === 10 || tel.length === 11 ? '55' + tel : tel;
     $('whats').hidden = fone.length < 12 || !!ADM;
     $('whats').textContent = aba === 'domingos' ? 'Faltou algum dia? Falar com a logística' : 'Falar com a logística';
-    $('whats').href = `https://wa.me/${fone}?text=${encodeURIComponent(`Olá, sou ${R.nome}. Sobre ${aba === 'tempo' ? 'o tempo de viagem' : aba === 'comb' ? 'a média de combustível' : 'o resumo'} ${aba === 'consolidado' ? 'acumulado' : 'de ' + (m.ym ? nomeMes(m.ym) : '')}: `)}`;
+    $('whats').href = `https://wa.me/${fone}?text=${encodeURIComponent(`Olá, sou ${R.nome}. Sobre ${aba === 'tempo' ? 'o tempo de viagem' : aba === 'comb' ? 'a média de combustível' : aba === 'escala' ? 'a minha DSR' : 'o resumo'} ${aba === 'consolidado' ? 'acumulado' : 'de ' + (m.ym ? nomeMes(m.ym) : '')}: `)}`;
     renderConfirma(m);
   }
 
