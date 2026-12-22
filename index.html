@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Meu resumo · Puxada</title>
 <script>
-window.APP_VER = 'eef6da43f29c';
+window.APP_VER = '68d7d99cde71';
 // Se a logística publicou uma versão nova do app, recarrega uma vez com ela (o navegador guarda a página antiga por alguns minutos)
 (async () => {
   try {
@@ -289,7 +289,7 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
     const dias = semanaEscala(E, seg);
     return `<div class="dias">${dias.map(d => `<div class="dia" style="${d.t === hoje ? 'background:#fff4d6' : ''}"><div><span class="mono">${d.n}${d.t === hoje ? ' · hoje' : ''}</span><span class="mut">${ddmm(d.t)}</span></div>
         <div style="align-items:flex-end">${d.dsr ? '<span class="pill ruim" style="background:var(--acc);color:#fff">DSR</span>' : d.cod === '?' ? '<span class="pill neutro">A definir</span>' : ({ FE: '<span class="pill ok">Férias</span>', AF: '<span class="pill neutro">Afastado</span>', BH: '<span class="pill neutro">Banco de horas</span>' }[d.cod] || '<span class="pill neutro">Trabalho</span>')}</div></div>`).join('')}</div>
-      <div class="medias"><h2>Próxima semana</h2><div style="grid-column:1/-1;border:0"><span class="mut">Será definido e repassado antecipadamente para você.</span></div></div>`;
+      <div class="medias"><h2>Vigência</h2><div style="grid-column:1/-1;border:0;flex-direction:column;gap:6px"><span>${E.vig ? `Esta DSR vale ${E.vigDe ? `de <b>${ddmm(E.vigDe)}</b> ` : ''}até <b>${ddmm(E.vig)}</b>.` : ''}</span><span class="mut">Os ajustes da DSR são feitos toda segunda-feira para a semana seguinte. A próxima DSR será definida e repassada antecipadamente para você.</span></div></div>`;
   }
   function htmlTempo(c) {
     const s = c.resumo || {};
@@ -525,7 +525,7 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
       const E = R.escala, hoje = hojeBR(), seg = hoje - ((new Date(hoje).getUTCDay() + 6) % 7) * 864e5, ds = E ? semanaEscala(E, seg) : [];
       $('totL').textContent = `Sua DSR nesta semana · ${ddmm(seg)} a ${ddmm(seg + 6 * 864e5)}`;
       $('total').textContent = !E ? '—' : ds.every(d => d.cod === '?') ? 'A definir' : ds.every(d => d.cod === 'FE') ? 'Férias' : ds.filter(d => d.dsr).map(d => d.n.toLowerCase()).join(' e ') || 'sem DSR';
-      $('totS').textContent = 'Escala 5x2: 2 dias de DSR por semana. A DSR pode mudar de um mês para o outro (rodízio).';
+      $('totS').textContent = E && E.vig ? `Vigência: ${E.vigDe ? ddmm(E.vigDe) + ' até ' : 'até '}${ddmm(E.vig)}. A escala é ajustada toda segunda-feira para a semana seguinte, e você é avisado nesse período.` : 'A escala é ajustada toda segunda-feira para a semana seguinte, e você é avisado nesse período.';
       html = E ? htmlEscala(E) : '<div class="vazio">Sua escala ainda não foi lançada.</div>';
       $('nota').textContent = 'Trabalhou na sua DSR? Ela entra na aba DSR e feriados. Dúvidas sobre a escala, fale com a logística.';
     } else if (aba === 'comb') {
