@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Meu resumo · Puxada</title>
 <script>
-window.APP_VER = '68d7d99cde71';
+window.APP_VER = '9c161004252a';
 // Se a logística publicou uma versão nova do app, recarrega uma vez com ela (o navegador guarda a página antiga por alguns minutos)
 (async () => {
   try {
@@ -286,10 +286,15 @@ nav button[aria-selected=true]{color:var(--fg);font-weight:700;border-bottom-col
   }
   function htmlEscala(E) {
     const hoje = hojeBR(), wd = (new Date(hoje).getUTCDay() + 6) % 7, seg = hoje - wd * 864e5;
-    const dias = semanaEscala(E, seg);
-    return `<div class="dias">${dias.map(d => `<div class="dia" style="${d.t === hoje ? 'background:#fff4d6' : ''}"><div><span class="mono">${d.n}${d.t === hoje ? ' · hoje' : ''}</span><span class="mut">${ddmm(d.t)}</span></div>
-        <div style="align-items:flex-end">${d.dsr ? '<span class="pill ruim" style="background:var(--acc);color:#fff">DSR</span>' : d.cod === '?' ? '<span class="pill neutro">A definir</span>' : ({ FE: '<span class="pill ok">Férias</span>', AF: '<span class="pill neutro">Afastado</span>', BH: '<span class="pill neutro">Banco de horas</span>' }[d.cod] || '<span class="pill neutro">Trabalho</span>')}</div></div>`).join('')}</div>
-      <div class="medias"><h2>Vigência</h2><div style="grid-column:1/-1;border:0;flex-direction:column;gap:6px"><span>${E.vig ? `Esta DSR vale ${E.vigDe ? `de <b>${ddmm(E.vigDe)}</b> ` : ''}até <b>${ddmm(E.vig)}</b>.` : ''}</span><span class="mut">Os ajustes da DSR são feitos toda segunda-feira para a semana seguinte. A próxima DSR será definida e repassada antecipadamente para você.</span></div></div>`;
+    const dias = semanaEscala(E, seg), segP = seg + 7 * 864e5, temProx = (E.def || []).includes(segP);
+    const pill = d => d.dsr ? '<span class="pill ruim" style="background:var(--acc);color:#fff">DSR</span>' : d.cod === '?' ? '<span class="pill neutro">A definir</span>' : ({ FE: '<span class="pill ok">Férias</span>', AF: '<span class="pill neutro">Afastado</span>', BH: '<span class="pill neutro">Banco de horas</span>' }[d.cod] || '<span class="pill neutro">Trabalho</span>');
+    const lista = ds => `<div class="dias">${ds.map(d => `<div class="dia" style="${d.t === hoje ? 'background:#fff4d6' : ''}"><div><span class="mono">${d.n}${d.t === hoje ? ' · hoje' : ''}</span><span class="mut">${ddmm(d.t)}</span></div>
+        <div style="align-items:flex-end">${pill(d)}</div></div>`).join('')}</div>`;
+    const prox = temProx ? semanaEscala(E, segP) : null;
+    const dsrDe = ds => ds.every(d => d.cod === 'FE') ? 'Férias' : ds.filter(d => d.dsr).map(d => d.n.toLowerCase()).join(' e ') || 'sem DSR';
+    return lista(dias) + `<div class="medias"><h2>Vigência</h2><div style="grid-column:1/-1;border:0;flex-direction:column;gap:6px"><span>${E.vig ? `Esta DSR vale ${E.vigDe ? `de <b>${ddmm(E.vigDe)}</b> ` : ''}até <b>${ddmm(E.vig)}</b>.` : ''}</span><span class="mut">Os ajustes da DSR são feitos toda segunda-feira para a semana seguinte.</span></div></div>`
+      + (prox ? `<div class="tot" style="margin-top:4px"><span class="l">Próxima semana · ${ddmm(segP)} a ${ddmm(segP + 6 * 864e5)}</span><span style="font-family:var(--fd);font-weight:700;font-size:30px;line-height:1.1">${dsrDe(prox)}</span><span class="sm">DSR já definida pela logística.</span></div>${lista(prox)}`
+        : `<div class="medias"><h2>Próxima semana</h2><div style="grid-column:1/-1;border:0"><span class="mut">Será definido e repassado antecipadamente para você.</span></div></div>`);
   }
   function htmlTempo(c) {
     const s = c.resumo || {};
